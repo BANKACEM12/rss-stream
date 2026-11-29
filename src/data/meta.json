@@ -1,12 +1,16 @@
 {
-  "generated_at": "2026-11-29T08:40:03.782Z",
+  "generated_at": "2026-11-29T17:21:42.870Z",
   "hot_count": 4000,
-  "archived_total": 25289,
-  "index_size": 25282,
-  "added": 142,
+  "archived_total": 25461,
+  "index_size": 25454,
+  "added": 172,
   "migrated": 0,
-  "fetched": 415,
+  "fetched": 375,
   "shards_written": 1,
-  "feeds_ok": 30,
-  "feeds_failed": []
+  "feeds_ok": 27,
+  "feeds_failed": [
+    "فرانس 24: HTTP 403",
+    "فرانس 24: HTTP 403",
+    "البوابة العربية للتقنية: HTTP 415"
+  ]
 }
