@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-11-28T19:19:42.127Z",
+  "generated_at": "2026-11-29T00:55:46.188Z",
   "hot_count": 4000,
-  "archived_total": 25059,
-  "index_size": 25052,
-  "added": 169,
+  "archived_total": 25147,
+  "index_size": 25140,
+  "added": 88,
   "migrated": 0,
-  "fetched": 405,
+  "fetched": 400,
   "shards_written": 1,
   "feeds_ok": 29,
   "feeds_failed": [
-    "البوابة العربية للتقنية: HTTP 415"
+    "RT عربي: The operation was aborted due to timeout"
   ]
 }
