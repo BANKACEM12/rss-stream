@@ -36,6 +36,7 @@ export type Database = {
           summary: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           body_attempts?: number
@@ -91,6 +92,7 @@ export type Database = {
           lease_until: string | null
           paused: boolean
         }
+        ComputedFields: never
         Insert: {
           cron_token?: string
           cursor?: number
