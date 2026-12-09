@@ -1,15 +1,12 @@
 {
-  "generated_at": "2026-12-09T08:07:22.417Z",
+  "generated_at": "2026-12-09T23:35:10.034Z",
   "hot_count": 4000,
-  "archived_total": 29610,
-  "index_size": 29600,
-  "added": 196,
+  "archived_total": 29869,
+  "index_size": 29858,
+  "added": 259,
   "migrated": 0,
-  "fetched": 405,
+  "fetched": 415,
   "shards_written": 2,
-  "feeds_ok": 28,
-  "feeds_failed": [
-    "البوابة العربية للتقنية: HTTP 415",
-    "اندبندنت عربية: HTTP 403"
-  ]
+  "feeds_ok": 30,
+  "feeds_failed": []
 }
