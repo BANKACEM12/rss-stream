@@ -1,12 +1,1 @@
-{
-  "generated_at": "2026-12-14T09:00:16.875Z",
-  "hot_count": 4000,
-  "archived_total": 31418,
-  "index_size": 31405,
-  "added": 211,
-  "migrated": 0,
-  "fetched": 414,
-  "shards_written": 1,
-  "feeds_ok": 30,
-  "feeds_failed": []
-}
+{"generated_at":"2026-12-14T09:00:16.875Z","hot_count":4000,"archived_total":31418,"index_size":62800,"added":211,"migrated":0,"fetched":414,"shards_written":1,"feeds_ok":30,"feeds_failed":[]}
