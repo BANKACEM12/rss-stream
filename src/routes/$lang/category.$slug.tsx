@@ -105,12 +105,12 @@ function CategoryPage() {
           <p className="py-16 text-muted-foreground">{dict.empty}</p>
         ) : (
           <>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <div className="mt-6 grid gap-6 md:grid-cols-2">
               {articles.slice(0, 6).map((item) => (
                 <NewsCard key={item.id} article={item} lang={lang} />
               ))}
             </div>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+            <div className="mt-8 grid gap-6 md:grid-cols-2">
               {articles.slice(6).map((item) => (
                 <NewsCard key={item.id} article={item} lang={lang} />
               ))}

@@ -120,7 +120,50 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_article_bodies: {
+        Args: { p_limit?: number; p_token: string }
+        Returns: {
+          body: string | null
+          body_attempts: number
+          body_generated_at: string | null
+          body_model: string | null
+          body_started_at: string | null
+          category: string
+          created_at: string
+          guid: string
+          id: string
+          image_url: string | null
+          keywords: string[]
+          lang: string
+          link: string
+          published_at: string
+          slug: string
+          source_name: string
+          source_url: string | null
+          summary: string | null
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "articles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      save_article_body: {
+        Args: {
+          p_article_id: string
+          p_body: string
+          p_model: string
+          p_token: string
+        }
+        Returns: boolean
+      }
+      sync_ingested_articles: {
+        Args: { p_articles: Json; p_token: string }
+        Returns: number
+      }
+      verify_article_cron_token: { Args: { p_token: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

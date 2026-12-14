@@ -110,7 +110,7 @@ function HomePage() {
               <p className="breaking-chip">{dict.breaking}</p>
               {lead ? <NewsCard article={lead} lang={lang} variant="lead" className="mt-3" /> : null}
 
-              <div className="mt-10 grid gap-x-7 gap-y-8 sm:grid-cols-2">
+              <div className="mt-10 grid gap-x-7 gap-y-8 md:grid-cols-2">
                 {rest.slice(0, 6).map((item) => (
                   <NewsCard key={item.id} article={item} lang={lang} />
                 ))}
@@ -145,7 +145,7 @@ function HomePage() {
                     {dict.moreIn} {dict.categories[category]} →
                   </Link>
                 </div>
-                <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {items.slice(0, 3).map((item) => (
                     <NewsCard key={item.id} article={item} lang={lang} />
                   ))}

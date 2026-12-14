@@ -38,7 +38,10 @@ export const Route = createFileRoute("/$lang/articles/$slug")({
     if (!data) throw notFound();
     // A story lives under its own language only (e.g. a Chinese story under /en):
     // send visitors and Google to the correct address with a permanent redirect.
-    if (data.article.lang !== params.lang && (LANGS as readonly string[]).includes(data.article.lang)) {
+    if (
+      data.article.lang !== params.lang ||
+      data.article.slug !== params.slug
+    ) {
       throw redirect({
         to: "/$lang/articles/$slug",
         params: { lang: data.article.lang, slug: data.article.slug },

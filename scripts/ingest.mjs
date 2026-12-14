@@ -8,7 +8,7 @@
  *                                   homepage / categories / sitemaps.
  * - src/data/archive/YYYY-MM.json   Monthly shards, append-only. Every
  *                                   article ever ingested lives here.
- * - src/data/archive-index.json     { slug: "YYYY-MM" } for archive lookups.
+ * - src/data/archive-index.json     { "lang/slug": "YYYY-MM" } for archive lookups.
  * - src/data/meta.json              Run stats.
  *
  * Run:  node scripts/ingest.mjs
@@ -19,6 +19,8 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { slugifyHeadline } from "../src/lib/article-slugs.mjs";
+import { reindexArticleData } from "./reindex-article-slugs.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, "src", "data");
@@ -32,154 +34,6 @@ const HOT_MAX = 4000;
 const FEED_TIMEOUT_MS = 12_000;
 const CONCURRENCY = 6;
 const ITEMS_PER_FEED = 15;
-
-/* ------------------------------------------------------------------ */
-/* AI article expansion (Gemini) — professional bodies for thin feeds   */
-/* ------------------------------------------------------------------ */
-
-const GEMINI_MODEL = "gemini-2.5-flash";
-const GEMINI_DELAY_MS = 4500; // stay well under the free-tier rate limit
-const BACKFILL_PER_RUN = 10;
-
-const LANG_NAMES = { ar: "Arabic", en: "English", zh: "Chinese (Simplified)" };
-
-function expansionPrompt(article, extraSources = []) {
-  const langName = LANG_NAMES[article.lang] || "Arabic";
-  const isMulti = extraSources.length > 0;
-
-  const sourceTexts = [
-    `SOURCE 1 (${article.source_name}): ${article.summary}`,
-    ...extraSources.map((s, i) => `SOURCE ${i + 2} (${s.source_name}): ${s.summary}`),
-  ].join("\n\n");
-
-  return `You are a professional news editor writing for a news aggregator. Write a full professional news article from the source material below.
-
-ABSOLUTE RULES:
-1. Use ONLY facts explicitly stated in the sources below. NEVER invent names, dates, numbers, statistics, quotes, locations, or events.
-2. When multiple sources are given, SYNTHESIZE them into one coherent article: combine complementary facts, note where sources agree. Do not copy any source verbatim.
-3. You MAY add one short paragraph of general, well-known background context, but it must stay generic — no specific claims.
-4. Write in ${langName}. Clear, objective, professional news tone. Inverted pyramid: the most important fact first.
-5. Structure for readers and search engines: short paragraphs, one idea each, smooth transitions, no repetition.
-6. Output ONLY HTML paragraphs: <p>...</p>. No headings, no markdown, no lists, no preamble.
-7. Length: ${isMulti ? "500-800 words — this is a major trending story, write a full comprehensive article with rich detail from all sources" : "200-350 words — write a complete professional article, well-developed"}.
-
-${sourceTexts}
-Category: ${article.category}`;
-}
-
-/** Normalize a headline for grouping the same story across sources. */
-function normalizeTitleJs(title) {
-  return (title || "")
-    .toLowerCase()
-    .replace(/[\p{P}\p{S}\p{Z}\s_،؛؟！…"“”'']/gu, "")
-    .replace(/[ً-ٰٟ]/g, "");
-}
-
-/** Expand one article's summary into a professional body via Gemini. Returns HTML or null. */
-async function expandWithGemini(article, apiKey, extraSources = []) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const isMulti = extraSources.length > 0;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: expansionPrompt(article, extraSources) }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: isMulti ? 2200 : 1200 },
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Gemini ${res.status}: ${errText.slice(0, 120)}`);
-  }
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "";
-  const cleaned = text.trim();
-  if (!cleaned || !cleaned.includes("<p>")) return null;
-  return cleaned;
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/** Generate AI bodies for a list of articles missing one. */
-async function expandBodies(articles, apiKey) {
-  if (!apiKey) {
-    console.log("GEMINI_API_KEY not set — skipping AI expansion.");
-    return { generated: 0, failed: 0 };
-  }
-  // Group the same story across outlets: trending stories get a synthesized,
-  // comprehensive article from all sources' material.
-  const groups = new Map();
-  for (const a of articles) {
-    if (a.body) continue;
-    const key = `${a.lang}:${normalizeTitleJs(a.title)}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(a);
-  }
-  let generated = 0,
-    failed = 0;
-  for (const group of groups.values()) {
-    for (const article of group) {
-      const extraSources = group.filter((g) => g.id !== article.id);
-      try {
-        const body = await expandWithGemini(article, apiKey, extraSources);
-        if (body) {
-          article.body = body;
-          article.body_generated_at = new Date().toISOString();
-          generated++;
-        } else {
-          failed++;
-        }
-      } catch (e) {
-        console.log(`AI expansion failed for ${article.id}: ${e.message}`);
-        failed++;
-        if (/429|quota|RESOURCE_EXHAUSTED/i.test(e.message)) {
-          console.log("Rate/quota hit — stopping AI expansion for this run.");
-          console.log(`AI expansion: ${generated} generated, ${failed} failed.`);
-          return { generated, failed };
-        }
-      }
-      await sleep(GEMINI_DELAY_MS);
-    }
-  }
-  console.log(`AI expansion: ${generated} generated, ${failed} failed.`);
-  return { generated, failed };
-}
-
-/** Backfill AI bodies for older hot articles missing one (a few per run). */
-async function backfillBodies(hot, index, apiKey) {
-  if (!apiKey) return { generated: 0 };
-  const candidates = hot
-    .filter((a) => !a.body)
-    .sort((a, b) => (a.published_at < b.published_at ? 1 : -1))
-    .slice(0, BACKFILL_PER_RUN);
-  let generated = 0;
-  for (const article of candidates) {
-    try {
-      const body = await expandWithGemini(article, apiKey);
-      if (body) {
-        article.body = body;
-        article.body_generated_at = new Date().toISOString();
-        // Patch the archived copy as well so old URLs stay rich.
-        const month = index[article.slug] || monthKey(article.published_at);
-        const shard = getShard(month);
-        const row = shard.rows.find((r) => r.guid === article.guid);
-        if (row) {
-          row.body = body;
-          row.body_generated_at = article.body_generated_at;
-          shard.dirty = true;
-        }
-        generated++;
-      }
-    } catch (e) {
-      console.log(`AI backfill failed for ${article.id}: ${e.message}`);
-      if (/429|quota|RESOURCE_EXHAUSTED/i.test(e.message)) break;
-    }
-    await sleep(GEMINI_DELAY_MS);
-  }
-  if (generated) console.log(`AI backfill: ${generated} bodies added.`);
-  return { generated };
-}
 
 /* ------------------------------------------------------------------ */
 /* Feed list (mirrors the old src/lib/sources.ts)                      */
@@ -383,23 +237,6 @@ function extractKeywords(text, limit = 6) {
     .map(([word]) => word);
 }
 
-function slugify(text, fallback) {
-  let base = text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[ـ­]/g, "")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .trim()
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  if (base.length > 60) {
-    const cut = base.slice(0, 60);
-    base = (cut.includes("-") ? cut.replace(/-[^-]*$/, "") : cut).replace(/-+$/g, "");
-  }
-  return `${base || "story"}-${fallback}`;
-}
-
 function excerpt(text, max = 200) {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
@@ -451,7 +288,7 @@ function archiveArticle(article, index) {
   shard.rows.push(article);
   shard.guids.add(article.guid);
   shard.dirty = true;
-  index[article.slug] = month;
+  index[`${article.lang}/${article.slug}`] = month;
   return true;
 }
 
@@ -505,7 +342,7 @@ function buildArticle(feed, item) {
   return {
     id: guid,
     guid,
-    slug: slugify(item.title, hash(guid)),
+    slug: slugifyHeadline(item.title),
     title: excerpt(item.title, 180),
     summary,
     link: item.link,
@@ -540,8 +377,8 @@ async function main() {
       article.summary = cleanLegacyText(article.summary);
     }
     if (archiveArticle(article, index)) migrated++;
-    else if (!index[article.slug]) {
-      index[article.slug] = monthKey(article.published_at);
+    else if (!index[`${article.lang}/${article.slug}`]) {
+      index[`${article.lang}/${article.slug}`] = monthKey(article.published_at);
     }
   }
   // Repair archived shards too (only rewrites shards that changed).
@@ -579,8 +416,6 @@ async function main() {
     }
   });
 
-  // AI expansion for fresh articles BEFORE archiving, so shards get bodies too.
-  await expandBodies(fresh, process.env.GEMINI_API_KEY);
   for (const article of fresh) {
     if (archiveArticle(article, index)) added++;
   }
@@ -592,9 +427,6 @@ async function main() {
     .sort((a, b) => (a.published_at < b.published_at ? 1 : -1))
     .slice(0, HOT_MAX);
 
-  // Backfill bodies for older articles (a few per run).
-  await backfillBodies(newHot, index, process.env.GEMINI_API_KEY);
-
   const shardsWritten = flushShards();
 
   if (newHot.length === 0 && hot.length > 0) {
@@ -603,6 +435,13 @@ async function main() {
     writeFileSync(ARTICLES_PATH, JSON.stringify(newHot));
   }
   writeFileSync(INDEX_PATH, JSON.stringify(index));
+
+  const slugResult = reindexArticleData();
+  const finalIndex = loadJson(INDEX_PATH, {});
+  console.log(
+    `[ingest] readable slugs: ${slugResult.changed} changed, ` +
+      `${slugResult.aliases} old paths retained, ${slugResult.oldUrlCollisionGroups} collisions resolved`,
+  );
 
   // Archive stats.
   let archivedTotal = 0;
@@ -617,7 +456,7 @@ async function main() {
         generated_at: new Date().toISOString(),
         hot_count: newHot.length,
         archived_total: archivedTotal,
-        index_size: Object.keys(index).length,
+        index_size: Object.keys(finalIndex).length,
         added,
         migrated,
         fetched,

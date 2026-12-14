@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { CATEGORIES, LANGS } from "./i18n";
+import { CATEGORIES, LANGS, type Lang } from "./i18n";
+import { applyArchiveSlugOverride, findArticleBySlug } from "./article-slugs.mjs";
 import articlesJson from "../data/articles.json";
 import editorialJson from "../data/editorial.json";
 
@@ -11,6 +12,7 @@ export type Article = {
   slug: string;
   title: string;
   summary: string | null;
+  legacy_slugs?: string[];
   link: string;
   source_name: string;
   source_url: string | null;
@@ -139,6 +141,15 @@ async function getShard(month: string): Promise<Article[]> {
   return isArticleArray(data) ? data : [];
 }
 
+type ArchiveSlugMap = Record<string, string>;
+
+async function getArchiveSlugMap(month: string): Promise<ArchiveSlugMap> {
+  const data = await fetchJson(`${RAW_BASE}/archive-slug-maps/${month}.json`, COLD_TTL_MS);
+  return data !== null && typeof data === "object" && !Array.isArray(data)
+    ? (data as ArchiveSlugMap)
+    : {};
+}
+
 const byNewest = (rows: Article[]): Article[] =>
   [...rows].sort((a, b) => (a.published_at < b.published_at ? 1 : -1));
 
@@ -176,19 +187,64 @@ export const getArticle = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const hot = await getHot();
-    let article = hot.find((a) => a.slug === data.slug) ?? null;
+    let article = findArticleBySlug(hot, data.slug);
 
     // Archive fallback: old slugs resolve through the slug→month index,
     // so Google-indexed URLs never 404.
     if (!article) {
       const index = await getIndex();
-      const month = index[data.slug];
-      if (month) {
+      const indexEntries = [
+        { lang: data.lang, value: index[`${data.lang}/${data.slug}`] },
+        ...LANGS.filter((lang) => lang !== data.lang).map((lang) => ({
+          lang,
+          value: index[`${lang}/${data.slug}`],
+        })),
+        { lang: data.lang, value: index[data.slug] },
+      ].filter((entry): entry is { lang: Lang; value: string } => Boolean(entry.value));
+
+      for (const entry of indexEntries) {
+        const [monthValue, mapMarker] = entry.value.split("|");
+        const month = monthValue ?? entry.value;
         const shard = await getShard(month);
-        article = shard.find((a) => a.slug === data.slug) ?? null;
+        let found: Article | null = null;
+
+        if (mapMarker === "map") {
+          const slugMap = await getArchiveSlugMap(month);
+          const mapping = slugMap[`${entry.lang}/${data.slug}`];
+          const [, , rowIndexValue] = mapping?.split("|") ?? [];
+          const rowIndex = Number(rowIndexValue);
+          const indexedRow = Number.isInteger(rowIndex) ? shard[rowIndex] : undefined;
+          if (mapping && indexedRow) found = applyArchiveSlugOverride(indexedRow, data.slug, mapping);
+        }
+
+        if (!found) found = findArticleBySlug(shard, data.slug);
+        if (!found) continue;
+        article = found;
+        break;
       }
     }
     if (!article) return null;
+
+    if (!article.body) {
+      try {
+        const { createArticleDbClient } = await import("./article-cron.server");
+        const client = createArticleDbClient(3_000);
+        const { data: generated, error } = await client
+          .from("articles")
+          .select("body,body_generated_at")
+          .eq("guid", article.guid)
+          .maybeSingle();
+        if (!error && generated?.body) {
+          article = {
+            ...article,
+            body: generated.body,
+            body_generated_at: generated.body_generated_at,
+          };
+        }
+      } catch {
+        // The headline page remains readable even when the optional body lookup is unavailable.
+      }
+    }
 
     const related = byNewest(
       hot.filter(

@@ -83,7 +83,7 @@ export function ShareButtons({ lang, slug, title, className }: Props) {
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <span className="text-sm font-semibold text-muted-foreground">{dict.share}:</span>
       {links.map(({ label, href, Icon }) => (
         <a
@@ -93,7 +93,7 @@ export function ShareButtons({ lang, slug, title, className }: Props) {
           rel="noopener noreferrer"
           aria-label={`${dict.share} — ${label}`}
           title={label}
-          className="flex h-9 w-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
+          className="flex h-11 w-11 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
         >
           <Icon />
         </a>
@@ -103,7 +103,7 @@ export function ShareButtons({ lang, slug, title, className }: Props) {
         onClick={copy}
         aria-label={dict.share}
         title={dict.copied}
-        className="flex h-9 items-center gap-1.5 border border-border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        className="flex h-11 items-center gap-1.5 border border-border px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary"
       >
         <LinkIcon />
         {copied ? dict.copied : dict.copyLink}

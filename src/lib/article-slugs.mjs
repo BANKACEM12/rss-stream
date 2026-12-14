@@ -45,6 +45,12 @@ function identity(article, index) {
   return `${article.lang ?? ""}:${stableId}:${article.link ?? ""}`;
 }
 
+function existingLegacySlugs(article) {
+  return Array.isArray(article.legacy_slugs)
+    ? article.legacy_slugs.filter((slug) => typeof slug === "string" && slug)
+    : [];
+}
+
 function dateSlug(article) {
   const value = String(article.published_at ?? "").slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
@@ -131,11 +137,56 @@ export function reindexArticleSlugs(articles, previousAliases = {}) {
     }
   }
 
+  const aliasOwners = new Map();
+  for (const item of unique) {
+    const lang = String(item.article.lang ?? "");
+    for (const legacySlug of existingLegacySlugs(item.article)) {
+      const key = `${lang}/${legacySlug}`;
+      if (legacySlug && !aliasOwners.has(key)) aliasOwners.set(key, item.key);
+    }
+  }
+  for (const item of unique) {
+    const oldSlug = item.article.slug;
+    const newSlug = slugByIdentity.get(item.key) ?? (slugifyHeadline(item.article.title) || "news-article");
+    const key = `${item.article.lang ?? ""}/${oldSlug}`;
+    if (oldSlug && oldSlug !== newSlug && !aliasOwners.has(key)) aliasOwners.set(key, item.key);
+  }
+
   const canonicalByOldSlug = new Map();
+  for (const item of unique) {
+    const lang = String(item.article.lang ?? "");
+    const newSlug = slugByIdentity.get(item.key) ?? (slugifyHeadline(item.article.title) || "news-article");
+    if (item.article.slug) {
+      const oldKey = `${lang}/${item.article.slug}`;
+      if (!canonicalByOldSlug.has(oldKey)) canonicalByOldSlug.set(oldKey, newSlug);
+    }
+    for (const legacySlug of existingLegacySlugs(item.article)) {
+      const legacyKey = `${lang}/${legacySlug}`;
+      if (legacySlug && aliasOwners.get(legacyKey) === item.key && !canonicalByOldSlug.has(legacyKey)) {
+        canonicalByOldSlug.set(legacyKey, newSlug);
+      }
+    }
+  }
+
   for (const row of rows) {
     const key = identity(row.article, row.index);
+    const lang = String(row.article.lang ?? "");
     const slug = slugByIdentity.get(key) ?? (slugifyHeadline(row.article.title) || "news-article");
-    if (row.oldSlug) canonicalByOldSlug.set(`${row.article.lang ?? ""}/${row.oldSlug}`, slug);
+    const retained = new Set(
+      existingLegacySlugs(row.article).filter(
+        (legacySlug) =>
+          legacySlug !== slug && aliasOwners.get(`${lang}/${legacySlug}`) === key,
+      ),
+    );
+    if (
+      row.oldSlug &&
+      row.oldSlug !== slug &&
+      aliasOwners.get(`${lang}/${row.oldSlug}`) === key
+    ) {
+      retained.add(row.oldSlug);
+    }
+    if (retained.size) row.article.legacy_slugs = [...retained];
+    else delete row.article.legacy_slugs;
     row.article.slug = slug;
   }
 
@@ -158,11 +209,30 @@ export function reindexArticleSlugs(articles, previousAliases = {}) {
     const canonical = resolve(target.includes("/") ? target : `${lang}/${target}`);
     if (oldKey !== `${lang}/${canonical}`) aliases[oldKey] = canonical;
   }
-  for (const row of rows) {
-    if (row.oldSlug && row.oldSlug !== row.article.slug) {
-      aliases[`${row.article.lang ?? ""}/${row.oldSlug}`] = row.article.slug;
-    }
+  for (const [oldKey, slug] of canonicalByOldSlug) {
+    const lang = oldKey.slice(0, oldKey.indexOf("/"));
+    if (oldKey !== `${lang}/${slug}` && !aliases[oldKey]) aliases[oldKey] = slug;
   }
 
   return { aliases, canonicalByOldSlug };
+}
+
+export function findArticleBySlug(articles, requestedSlug) {
+  return (
+    articles.find((article) => article.slug === requestedSlug) ??
+    articles.find(
+      (article) =>
+        Array.isArray(article.legacy_slugs) && article.legacy_slugs.includes(requestedSlug),
+    ) ??
+    null
+  );
+}
+
+export function applyArchiveSlugOverride(article, requestedSlug, mapping) {
+  if (!article) return null;
+  const [kind, counterpart] = String(mapping ?? "").split("|");
+  if (!counterpart) return null;
+  if (kind === "canonical") return { ...article, slug: requestedSlug };
+  if (kind === "alias") return { ...article, slug: counterpart };
+  return null;
 }

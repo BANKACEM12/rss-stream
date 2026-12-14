@@ -11,7 +11,7 @@ export function RelatedStories({ articles, lang }: { articles: Article[]; lang: 
   return (
     <section className="mt-10">
       <h2 className="rule-double pt-3 font-display text-xl font-bold">{DICT[lang].related}</h2>
-      <ul className="mt-4 grid gap-5 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-5 md:grid-cols-2">
         {articles.slice(0, 6).map((item) => (
           <li key={item.id} className="border-b border-border pb-4">
             <Link

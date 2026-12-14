@@ -10,3 +10,7 @@
 <!-- LOVABLE:END -->
 
 Sitemap URLs must use the configured public site origin, never the incoming request host, so preview domains are not exposed to search engines.
+
+Every RSS ingest reindexes headline URLs; small files keep retired slugs on articles, while oversized archive files use month-specific sidecar maps so old paths still redirect without rewriting those files.
+
+Scheduled ingestion and article generation use authenticated TanStack Start handlers under `/api/public/`, with database writes guarded by token-checking RPCs, because cron calls HTTP routes without a user session.
