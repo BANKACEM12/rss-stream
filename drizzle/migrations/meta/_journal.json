@@ -8,6 +8,13 @@
       "when": 1797239572116,
       "tag": "0000_restore_article_writer_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797418860780,
+      "tag": "0001_limit_public_articles_to_published",
+      "breakpoints": true
     }
   ]
 }
