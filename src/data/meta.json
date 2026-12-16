@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-16T14:05:00.768Z",
+  "generated_at": "2026-12-16T22:17:44.517Z",
   "hot_count": 4000,
-  "archived_total": 32224,
-  "index_size": 63641,
-  "added": 240,
+  "archived_total": 32405,
+  "index_size": 63840,
+  "added": 181,
   "migrated": 0,
   "fetched": 415,
   "shards_written": 1,
