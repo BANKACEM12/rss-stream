@@ -1,15 +1,12 @@
 {
-  "generated_at": "2026-12-17T15:59:37.572Z",
+  "generated_at": "2026-12-17T20:29:30.686Z",
   "hot_count": 4000,
-  "archived_total": 32935,
-  "index_size": 64394,
-  "added": 196,
+  "archived_total": 33069,
+  "index_size": 64534,
+  "added": 134,
   "migrated": 0,
-  "fetched": 385,
+  "fetched": 415,
   "shards_written": 1,
-  "feeds_ok": 28,
-  "feeds_failed": [
-    "فرانس 24: HTTP 403",
-    "فرانس 24: HTTP 403"
-  ]
+  "feeds_ok": 30,
+  "feeds_failed": []
 }
