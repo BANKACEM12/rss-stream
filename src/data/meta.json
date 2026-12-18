@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-18T16:53:09.828Z",
+  "generated_at": "2026-12-18T20:59:50.207Z",
   "hot_count": 4000,
-  "archived_total": 33704,
-  "index_size": 65198,
-  "added": 192,
+  "archived_total": 33821,
+  "index_size": 65319,
+  "added": 117,
   "migrated": 0,
-  "fetched": 399,
+  "fetched": 419,
   "shards_written": 1,
   "feeds_ok": 29,
   "feeds_failed": [
-    "纽约时报中文网: The operation was aborted due to timeout"
+    "البوابة العربية للتقنية: HTTP 415"
   ]
 }
