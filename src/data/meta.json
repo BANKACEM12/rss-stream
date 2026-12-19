@@ -1,14 +1,12 @@
 {
-  "generated_at": "2026-12-18T20:59:50.207Z",
+  "generated_at": "2026-12-19T00:20:28.478Z",
   "hot_count": 4000,
-  "archived_total": 33821,
-  "index_size": 65319,
-  "added": 117,
+  "archived_total": 33925,
+  "index_size": 65427,
+  "added": 104,
   "migrated": 0,
-  "fetched": 419,
+  "fetched": 414,
   "shards_written": 1,
-  "feeds_ok": 29,
-  "feeds_failed": [
-    "البوابة العربية للتقنية: HTTP 415"
-  ]
+  "feeds_ok": 30,
+  "feeds_failed": []
 }
