@@ -1,12 +1,14 @@
 {
-  "generated_at": "2026-12-19T20:07:50.184Z",
+  "generated_at": "2026-12-19T23:20:22.510Z",
   "hot_count": 4000,
-  "archived_total": 34424,
-  "index_size": 65937,
-  "added": 82,
+  "archived_total": 34502,
+  "index_size": 66016,
+  "added": 78,
   "migrated": 0,
-  "fetched": 414,
+  "fetched": 399,
   "shards_written": 1,
-  "feeds_ok": 30,
-  "feeds_failed": []
+  "feeds_ok": 29,
+  "feeds_failed": [
+    "纽约时报中文网: The operation was aborted due to timeout"
+  ]
 }
