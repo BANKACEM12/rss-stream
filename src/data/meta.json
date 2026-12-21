@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21T09:34:01.787Z",
+  "generated_at": "2026-12-21T19:43:00.005Z",
   "hot_count": 4000,
-  "archived_total": 35324,
-  "index_size": 66881,
-  "added": 168,
+  "archived_total": 35543,
+  "index_size": 67106,
+  "added": 219,
   "migrated": 0,
-  "fetched": 414,
+  "fetched": 415,
   "shards_written": 1,
   "feeds_ok": 30,
   "feeds_failed": []
