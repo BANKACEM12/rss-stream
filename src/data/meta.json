@@ -1,19 +1,12 @@
 {
-  "generated_at": "2026-12-22T21:50:30.179Z",
+  "generated_at": "2026-12-23T02:00:05.287Z",
   "hot_count": 4000,
-  "archived_total": 36168,
-  "index_size": 67764,
-  "added": 103,
+  "archived_total": 36310,
+  "index_size": 67908,
+  "added": 142,
   "migrated": 0,
-  "fetched": 345,
+  "fetched": 415,
   "shards_written": 1,
-  "feeds_ok": 24,
-  "feeds_failed": [
-    "فرانس 24: HTTP 403",
-    "فرانس 24: HTTP 403",
-    "فرانس 24: HTTP 403",
-    "البوابة العربية للتقنية: HTTP 415",
-    "اندبندنت عربية: HTTP 403",
-    "Phys.org: HTTP 429"
-  ]
+  "feeds_ok": 30,
+  "feeds_failed": []
 }
