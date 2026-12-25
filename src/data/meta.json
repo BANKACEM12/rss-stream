@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-24T21:24:15.769Z",
+  "generated_at": "2026-12-25T01:37:47.230Z",
   "hot_count": 4000,
-  "archived_total": 37358,
-  "index_size": 68996,
-  "added": 105,
+  "archived_total": 37461,
+  "index_size": 69104,
+  "added": 103,
   "migrated": 0,
-  "fetched": 404,
-  "shards_written": 4,
+  "fetched": 403,
+  "shards_written": 1,
   "feeds_ok": 29,
   "feeds_failed": [
     "البوابة العربية للتقنية: HTTP 403"
