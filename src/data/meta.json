@@ -1,12 +1,15 @@
 {
-  "generated_at": "2026-12-31T02:57:08.684Z",
+  "generated_at": "2026-12-31T10:31:55.513Z",
   "hot_count": 4000,
-  "archived_total": 40571,
-  "index_size": 72355,
-  "added": 125,
+  "archived_total": 40742,
+  "index_size": 72540,
+  "added": 171,
   "migrated": 0,
-  "fetched": 414,
+  "fetched": 404,
   "shards_written": 1,
-  "feeds_ok": 30,
-  "feeds_failed": []
+  "feeds_ok": 28,
+  "feeds_failed": [
+    "RT عربي: fetch failed",
+    "البوابة العربية للتقنية: HTTP 415"
+  ]
 }
